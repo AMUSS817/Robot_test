@@ -1,0 +1,44 @@
+depth_obstacle_avoider:
+  depth_topic: "/camera/depth/image_raw"
+  cmd_topic: "/cmd_vel"
+  estop_topic: "/estop"
+  control_hz: 12.0
+  depth_timeout: 0.5
+
+  min_valid_depth: 0.18
+  max_valid_depth: 2.50
+  emergency_stop_m: 0.35
+  blocked_depth_m: 0.75
+  clear_depth_m: 1.10
+  side_blocked_depth_m: 0.55
+  block_ratio_threshold: 0.18
+
+  roi_top_ratio: 0.35
+  roi_bottom_ratio: 0.78
+  roi_left_ratio: 0.10
+  roi_right_ratio: 0.90
+
+  cruise_vx: 0.18
+  cruise_wz_gain: 0.90
+  max_cruise_wz: 0.25
+  brake_time: 0.25
+  avoid_time: 1.25
+  avoid_vx: 0.08
+  avoid_vy: 0.16
+  avoid_wz: 0.18
+  recover_vx: 0.14
+  recover_wz_gain: 0.70
+  recover_clear_hold: 0.45
+
+lite3_bridge:
+  loop_hz: 50.0
+  cmd_timeout: 0.2
+  max_vx: 0.35
+  max_vy: 0.20
+  max_wz: 0.50
+  scale_vx: 13000
+  scale_vy: 20000
+  scale_wz: 13000
+  send_stop_repeats: 5
+  auto_mode_on_start: true
+  stand_up_on_start: true

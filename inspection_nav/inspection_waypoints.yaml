@@ -1,0 +1,43 @@
+mission:
+  notes:
+    - "先用 open_loop 跑通，再切到 use_odom=true。"
+    - "每个 waypoint 对应一个巡检观测位。"
+    - "识别模块收到 inspection_request 后，对应 waypoint 名称返回 OK/RETRY/FAIL:xxx。"
+  waypoints:
+    - name: "inspection_entry"
+      type: "transit"
+      x: 0.0
+      y: 0.0
+      yaw_deg: 0.0
+      open_loop:
+        - {duration: 2.0, vx: 0.15, vy: 0.0, wz: 0.0}
+    - name: "cabinet_left"
+      type: "inspect"
+      x: 1.2
+      y: 0.4
+      yaw_deg: 0.0
+      open_loop:
+        - {duration: 1.8, vx: 0.14, vy: 0.0, wz: 0.0}
+        - {duration: 1.2, vx: 0.0, vy: 0.10, wz: 0.0}
+    - name: "cabinet_right"
+      type: "inspect"
+      x: 1.2
+      y: -0.4
+      yaw_deg: 0.0
+      open_loop:
+        - {duration: 0.8, vx: 0.0, vy: -0.10, wz: 0.0}
+    - name: "transformer_left"
+      type: "inspect"
+      x: 2.4
+      y: 0.4
+      yaw_deg: 0.0
+      open_loop:
+        - {duration: 1.8, vx: 0.14, vy: 0.0, wz: 0.0}
+        - {duration: 1.2, vx: 0.0, vy: 0.10, wz: 0.0}
+    - name: "transformer_right"
+      type: "inspect"
+      x: 2.4
+      y: -0.4
+      yaw_deg: 0.0
+      open_loop:
+        - {duration: 0.8, vx: 0.0, vy: -0.10, wz: 0.0}
