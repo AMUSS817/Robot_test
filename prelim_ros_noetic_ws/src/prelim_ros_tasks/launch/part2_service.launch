@@ -1,0 +1,7 @@
+<launch>
+  <arg name="service_name" default="/city_info_query"/>
+
+  <node pkg="prelim_ros_tasks" type="city_info_server.py" name="city_info_server" output="screen">
+    <param name="service_name" value="$(arg service_name)"/>
+  </node>
+</launch>

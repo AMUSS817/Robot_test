@@ -1,0 +1,4 @@
+<launch>
+  <node pkg="turtlesim" type="turtlesim_node" name="sim" output="screen"/>
+  <node pkg="prelim_ros_tasks" type="turtle_run_driver.py" name="turtle_run_driver" output="screen"/>
+</launch>

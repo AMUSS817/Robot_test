@@ -1,0 +1,15 @@
+<launch>
+  <arg name="model" default="burger"/>
+  <arg name="world" default="$(find prelim_ros_tasks)/worlds/four_walls_with_objects.world"/>
+  <arg name="save_path" default="$(find prelim_ros_tasks)/maps/task2_map"/>
+
+  <include file="$(find prelim_ros_tasks)/launch/part4_task1_mapping.launch">
+    <arg name="model" value="$(arg model)"/>
+    <arg name="world" value="$(arg world)"/>
+  </include>
+
+  <node pkg="prelim_ros_tasks" type="auto_map_save.py" name="auto_map_save" output="screen">
+    <param name="save_path" value="$(arg save_path)"/>
+    <param name="delay_sec" value="5.0"/>
+  </node>
+</launch>

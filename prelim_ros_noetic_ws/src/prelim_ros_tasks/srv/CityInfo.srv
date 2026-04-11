@@ -1,0 +1,6 @@
+string city
+---
+bool found
+string postal_code
+string location
+string message
