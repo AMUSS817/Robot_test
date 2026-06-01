@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(kpsewhich zjureport.cls)",
+      "Read(//d//**)",
+      "Bash(xelatex -interaction=nonstopmode -halt-on-error \"ROS项目完整文档_美化版.tex\")",
+      "Bash(xelatex -interaction=nonstopmode \"ROS项目完整文档_美化版.tex\")",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\11329\\\\Desktop\\\\中创赛\" -Depth 0)",
+      "Bash(Format-Table Name, Mode)",
+      "Bash(SRC=\"c:/Users/11329/Desktop/中创赛/ROS/prelim_ros_noetic_ws/src/prelim_ros_tasks\" && cp \"$SRC/launch/part4_task3_nav_ma.launch\" \"c:/Users/11329/Desktop/中创赛/浙江大学+锐械智行队+四足大型组/第四部分/任务三/\" && cp \"$SRC/scripts/draw_ma_nav.py\" \"c:/Users/11329/Desktop/中创赛/浙江大学+锐械智行队+四足大型组/第四部分/任务三/\" && cp \"$SRC/scripts/trajectory_marker_from_odom.py\" \"c:/Users/11329/Desktop/中创赛/浙江大学+锐械智行队+四足大型组/第四部分/任务三/\" && cp \"$SRC/config/\"*.yaml \"c:/Users/11329/Desktop/中创赛/浙江大学+锐械智行队+四足大型组/第四部分/任务三/\" && cp \"c:/Users/11329/Desktop/中创赛/视频/第四部分任务三.mp4\" \"c:/Users/11329/Desktop/中创赛/浙江大学+锐械智行队+四足大型组/第四部分/任务三/\" && echo \"Part4 Task3 done\")"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\11329\\Desktop\\中创赛\\ROS\\prelim_ros_noetic_ws\\src\\prelim_ros_tasks\\config"
+    ]
+  }
+}

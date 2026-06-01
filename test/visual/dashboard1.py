@@ -138,7 +138,8 @@ if __name__ == '__main__':
         status_buffer.insert(0, status)
         status_buffer.pop()
         if status is not None and all(s == status_buffer[0] for s in status_buffer):
-            print("当前仪表盘压力值为 {}".format(status))
+            status_text = {"low": "仪表盘偏低，状态异常", "mid": "仪表盘正常", "high": "仪表盘偏高，状态异常"}
+            print(status_text.get(status, status))
         
         cv.imshow("Danger Sign Recognition", frame)
         k = cv.waitKey(1)

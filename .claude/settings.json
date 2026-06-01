@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\11329\\\\Desktop\\\\robot_test\" -Filter \"*.py\" -File)",
+      "Bash(Select-Object Name)"
+    ]
+  }
+}

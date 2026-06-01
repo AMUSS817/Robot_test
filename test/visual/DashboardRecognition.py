@@ -139,31 +139,10 @@ class DashboardRecognition:
             img_bgr = image
             
             img_rectangle = image[self.bbox[0][1]:self.bbox[1][1], self.bbox[0][0]:self.bbox[1][0], :]
-            # 自适应放大ROI，提升远距离时零点小矩形的可见像素
-            # r小表示距离远，放大倍数更高
-            scale = 1.0
-            if self.biggest is not None:
-                r_now = float(self.biggest[2])
-                if r_now < 85:
-                    scale = 2.0
-                elif r_now < 120:
-                    scale = 1.5
-
-            if scale > 1.0:
-                work_img = cv2.resize(img_rectangle, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-            else:
-                work_img = img_rectangle.copy()
-
             # 将图像转换为灰度图
-            img_gray = cv2.cvtColor(work_img, cv2.COLOR_BGR2GRAY)
-            # 对比度受距离影响较大，先做局部直方图均衡
-            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-            img_gray = clahe.apply(img_gray)
-            # 轻微平滑，提升边缘连续性
-            img_gray = cv2.GaussianBlur(img_gray, (5, 5), 0)
-            # 使用更宽松的Canny阈值，避免远距离时漏检
-            edges = cv2.Canny(img_gray, 25, 110)
-
+            img_gray = cv2.cvtColor(img_rectangle, cv2.COLOR_BGR2GRAY)
+            # 使用Canny边缘检测算法
+            edges = cv2.Canny(img_gray, 50, 150)
             # 执行轮廓检测
             contours_rec, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             # 初始化最大面积和最大面积的矩形轮廓
@@ -171,55 +150,36 @@ class DashboardRecognition:
             max_contour = None
             max_approx = None
             mid_x = None
-
             # 遍历所有轮廓
             for contour in contours_rec:
+                # 计算轮廓的周长
                 perimeter = cv2.arcLength(contour, True)
+                # 近似轮廓，参数为轮廓周长的百分比（0.02表示轮廓周长的2%）
                 approx = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
-
+                # 如果近似轮廓有4个顶点
                 if len(approx) == 4:
+                    # 计算轮廓的角度
                     angles = []
                     for i in range(4):
                         p1 = approx[i][0]
                         p2 = approx[(i + 1) % 4][0]
                         p3 = approx[(i + 2) % 4][0]
-
+                    
                         v1 = p1 - p2
                         v2 = p3 - p2
-                        denom = np.linalg.norm(v1) * np.linalg.norm(v2)
-                        if denom == 0:
-                            continue
-                        angle = np.arccos(np.clip(np.dot(v1, v2) / denom, -1.0, 1.0))
+                        angle = np.arccos(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2)))
                         angles.append(np.degrees(angle))
-
-                    # 放宽直角阈值，应对拍摄偏斜
-                    if all(abs(angle - 90) < 18 for angle in angles):
-                        # 注意：此处面积/位置先按放大图计算，再映射回原图做约束
-                        area_scaled = cv2.contourArea(contour)
-                        area = area_scaled / (scale * scale)
-
-                        x, y, w, h = cv2.boundingRect(contour)
-                        cy = (y + h / 2.0) / scale
-
-                        # 零点块一般在仪表下半区
-                        if cy < img_rectangle.shape[0] * 0.50:
-                            continue
-
-                        # 面积约束（按原图尺度）
-                        area_min = 0.0015 * (self.biggest[2] ** 2)
-                        area_max = 0.08 * (self.biggest[2] ** 2)
-                        if area < area_min or area > area_max:
-                            continue
-
-                        # 保存为原图尺度坐标，保持后续代码不变
-                        contour_ori = np.round(contour.astype(np.float32) / scale).astype(np.int32)
-                        approx_ori = np.round(approx.astype(np.float32) / scale).astype(np.int32)
-
+                    # 判断轮廓的所有角是否接近于90度
+                    if all(abs(angle - 90) < 10 for angle in angles):
+                        # 计算矩形轮廓的面积
+                        area = cv2.contourArea(contour)
+                        
+                        # 如果当前矩形轮廓的面积大于最大面积，则更新最大面积和最大面积的矩形轮廓
                         if area > max_area:
                             max_area = area
-                            max_contour = contour_ori
-                            max_approx = approx_ori
-
+                            max_contour = contour
+                            max_approx = approx
+            
             # 如果找到了最大面积的矩形轮廓
             if max_area is not None:
                 if (max_area / (self.biggest[2] ** 2)) < 0.04:
@@ -257,95 +217,59 @@ class DashboardRecognition:
             scale_bbox = scale_bbox.astype(np.int32)
             image = image[scale_bbox[0][1]:scale_bbox[1][1], scale_bbox[0][0]:scale_bbox[1][0], :]
             
-            
             #print(image.shape)
             # 图片转换为灰度图
             gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
             # 二值化，将黑色区域设为255，其他区域设为0
-            ret, thresh = cv.threshold(gray, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU)
+            _, thresh = cv.threshold(gray, 100, 255, cv.THRESH_BINARY_INV)
             # 寻找轮廓
             contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
             # 找到面积最大的轮廓
             max_area = 0
             max_contour = None
-
             for c in contours:
                 area = cv.contourArea(c)
-                if area < 50:  # 过滤掉太小的噪点
-                    continue
-                    
-                # 获取最小外接矩形
-                rect = cv.minAreaRect(c)
-                width, height = rect[1]
-                
-                # 防止除以 0
-                if width == 0 or height == 0:
-                    continue
-                    
-                # 计算长宽比 (总是拿长边除以短边)
-                aspect_ratio = max(width, height) / min(width, height)
-                
-                # 真正的指针，长宽比通常大于 3 (长条形)
-                # 面积也得是最大的
-                if aspect_ratio > 2.5 and area > max_area:
+                if area > max_area:
                     max_area = area
                     max_contour = c
 
+
             # 如果找到了最大轮廓，绘制它并计算它的角度
             if max_contour is not None:
-                            rect = cv.minAreaRect(max_contour)
-                            # 得到指针轮廓的最佳拟合直线
-                            vx, vy, x0, y0 = cv.fitLine(max_contour, cv.DIST_L2, 0, 0.01, 0.01)
-                            
-                            # 获取当前切片图(ROI)的中心点
-                            # 注意：shape[1]是宽(x)，shape[0]是高(y)
-                            center_x_roi = image.shape[1] // 2
-                            center_y_roi = image.shape[0] // 2
-                            
-                            # 调用函数找到小图上距离中心点最远的点
-                            res_farthest = find_points_on_line(max_contour, vx, vy, x0, y0, center_x_roi, center_y_roi)
-                            
-                            theta = None
-                            
-                            if res_farthest is not None:
-                                # 【核心修复1】换算回全图坐标，并强制转为 int 
-                                f_x = int(res_farthest[0] + scale_bbox[0][0])
-                                f_y = int(res_farthest[1] + scale_bbox[0][1])
-                                farthest_point_abs = (f_x, f_y) 
-                                
-                                # 准备圆心点坐标
-                                center_abs = (int(self.biggest[0]), int(self.biggest[1]))
-                                
-                                # 【核心修复2】画线（防止 SystemError）
-                                if img_bgr is not None:
-                                    cv.line(img_bgr, center_abs, farthest_point_abs, (0, 0, 255), 2)
+                
+                
+                rect = cv.minAreaRect(max_contour)
+                # 得到指针轮廓的最佳拟合直线，并获取其斜率
+                vx, vy, x0, y0 = cv.fitLine(max_contour, cv.DIST_L2, 0, 0.01, 0.01)
+                # 调用函数找到直线上距离中心点最远的点
+                center_x = image.shape[0] // 2
+                center_y = image.shape[1] // 2
+                farthest_point = find_points_on_line(max_contour, vx, vy, x0, y0, center_x, center_y)
+                if farthest_point:
+                    farthest_point = farthest_point + scale_bbox[0]
+                    cv.line(img_bgr, (self.biggest[0],self.biggest[1]),farthest_point,(0,0,255),1)
+                theta = None
+                # 若识别到参照物
+                if mid_x:
+                    # 计算两个向量的角度
+                    theta1 = np.arctan2(farthest_point[1] - self.biggest[1], farthest_point[0] - self.biggest[0])
+                    theta2 = np.arctan2(mid_y - self.biggest[1], mid_x - self.biggest[0])
+                    # 角度相减
+                    theta = theta1 - theta2
+                    theta = np.degrees(theta)
+                    if theta < 0:
+                        theta = theta + 360
+                # 判断状况
+                if theta is not None:
+                    if 30 <= theta < 115:
+                        self.dashboard_status = "low"
+                    elif 115 <= theta <= 235:
+                        self.dashboard_status = "mid"
+                    elif 235 < theta <= 330:
+                        self.dashboard_status = "high"
 
-                                # 【核心修复3】若识别到参照物，计算角度
-                                if mid_x is not None:
-                                    # 指针向量
-                                    v_ptr = (farthest_point_abs[0] - self.biggest[0], farthest_point_abs[1] - self.biggest[1])
-                                    # 参照物向量
-                                    v_ref = (mid_x - self.biggest[0], mid_y - self.biggest[1])
-                                    
-                                    theta1 = np.arctan2(v_ptr[1], v_ptr[0])
-                                    theta2 = np.arctan2(v_ref[1], v_ref[0])
-                                    
-                                    # 计算夹角并转为角度
-                                    theta = np.degrees(theta1 - theta2)
-                                    theta = theta % 360  # 自动处理负数，确保在 0-360 之间
-                                    cv.line(img_bgr, (int(self.biggest[0]), int(self.biggest[1])), (int(mid_x), int(mid_y)), (0, 255, 0), 2)
-                                    cv.putText(img_bgr, f"Theta: {theta:.1f}", (50, 50), cv.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 0), 2)
-
-                            # 判断状况
-                            if theta is not None:
-                                if 30 <= theta < 115:
-                                    self.dashboard_status = "low"
-                                elif 115 <= theta <= 235:
-                                    self.dashboard_status = "mid"
-                                elif 235 < theta <= 330:
-                                    self.dashboard_status = "high"
-                                else:
-                                    self.dashboard_status = None
+                    else:
+                        self.dashboard_status = None
                     
                 
                 
@@ -357,9 +281,7 @@ class DashboardRecognition:
     def visualize(self, image, status, thickness=1):
         if self.bbox is not None:
             # Draw bounding box on original image (in color)
-            pt1 = (int(self.bbox[0][0]), int(self.bbox[0][1]))
-            pt2 = (int(self.bbox[1][0]), int(self.bbox[1][1]))
-            cv.rectangle(image, pt1, pt2, (0, 255, 0), 2)
+            cv.rectangle(image, self.bbox[0], self.bbox[1], (0, 255, 0), 2)
             if status is not None:
                 cv.putText(image, status, (self.bbox[0][0], self.bbox[0][1] + 22 * thickness),
                            cv.FONT_HERSHEY_SIMPLEX, thickness, (0, 0, 255))
